@@ -17,12 +17,20 @@ import {
 } from '../third_party/index.js';
 
 import {ToolCategory} from './categories.js';
-import {startTrace} from './performance.js';
 import {definePageTool} from './ToolDefinition.js';
+
+const LIGHTHOUSE_CATEGORIES = [
+  'accessibility',
+  'seo',
+  'best-practices',
+  'performance',
+] as const;
+
+type LighthouseCategory = (typeof LIGHTHOUSE_CATEGORIES)[number];
 
 export const lighthouseAudit = definePageTool({
   name: 'lighthouse_audit',
-  description: `Get Lighthouse score and reports for accessibility, SEO and best practices. This excludes performance. For performance audits, run ${startTrace.name}`,
+  description: `Get Lighthouse score and reports for accessibility, SEO, best practices, and performance. Use the categories parameter to select which audits to run.`,
   annotations: {
     category: ToolCategory.DEBUGGING,
     readOnlyHint: true,
@@ -38,6 +46,12 @@ export const lighthouseAudit = definePageTool({
       .enum(['desktop', 'mobile'])
       .default('desktop')
       .describe('Device to emulate.'),
+    categories: zod
+      .array(zod.enum(LIGHTHOUSE_CATEGORIES))
+      .optional()
+      .describe(
+        'Categories to audit. Defaults to all four: accessibility, seo, best-practices, performance.',
+      ),
     outputDirPath: zod
       .string()
       .optional()
@@ -45,7 +59,8 @@ export const lighthouseAudit = definePageTool({
   },
   handler: async (request, response, context) => {
     const page = request.page;
-    const categories = ['accessibility', 'seo', 'best-practices'];
+    const categories: LighthouseCategory[] =
+      request.params.categories ?? [...LIGHTHOUSE_CATEGORIES];
     const formats = ['json', 'html'] as OutputMode[];
     const {
       mode = 'navigation',
